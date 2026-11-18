@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "quick-commands",
+  "version": "${version}",
+  "name": "Quick Commands",
+  "description": "Command buttons next to the inventory, with placeholders and suggestions from your own history.",
+  "authors": ["paraf0x"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.paraf0x.quickcommands.QuickCommandsClient"]
+  },
+  "mixins": ["quick-commands.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "fabric-api": "*",
+    "java": ">=25",
+    "minecraft": "~26.3"
+  }
+}

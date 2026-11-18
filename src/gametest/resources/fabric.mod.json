@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "quick_commands_gametest",
+  "version": "1.0.0",
+  "name": "Quick Commands Gametests",
+  "description": "Client gametests. Never shipped.",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.paraf0x.quickcommands.gametest.GameTestEntry"]
+  },
+  "depends": {
+    "quick-commands": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

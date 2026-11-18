@@ -1,0 +1,94 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'java'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Client gametests: ./gradlew runClientGameTest -Pscenario=<name> (scripts/gametest.sh <scenario>). Never from `build`.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "quick_commands_gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+        clearRunDirectory = true
+        username = "Tester"
+    }
+}
+
+loom.runs.clientGameTest {
+    vmArgs "-Xmx2G", "-XX:+ExitOnOutOfMemoryError"
+    // No default scenario: the task is skipped unless -Pscenario is given (see onlyIf below).
+    vmArgs "-Dquickcommands.gametest.scenario=${project.findProperty('scenario') ?: ''}"
+    vmArgs "-Dquickcommands.gametest.out=${projectDir}/build/gametest"
+    vmArgs "-Dquickcommands.gametest.guiScale=${project.findProperty('guiScale') ?: '2'}"
+    programArgs "--width", "1280", "--height", "720"
+}
+
+tasks.configureEach { task ->
+    if (task.name == "runClientGameTest") {
+        task.onlyIf("a scenario was named with -Pscenario") { project.hasProperty("scenario") }
+    }
+}
+def dependencyName(Object dep) {
+    if (dep instanceof org.gradle.api.Task) return dep.name
+    if (dep instanceof org.gradle.api.tasks.TaskProvider) return dep.name
+    return dep.toString()
+}
+afterEvaluate {
+    tasks.named("check").configure { t ->
+        t.setDependsOn(t.dependsOn.findAll { dep -> dependencyName(dep) != "runClientGameTest" })
+    }
+}
+
+dependencies {
+    // Minecraft 26.x ships unobfuscated, no mappings dependency needed.
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    gametestImplementation fabricApi.module("fabric-client-gametest-api-v1", project.fabric_version)
+
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    inputs.property "version", project.version
+
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    it.options.release = 25
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
