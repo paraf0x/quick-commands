@@ -136,6 +136,19 @@ public final class SettingsScreen extends Screen {
         return out;
     }
 
+    // ---- gametest hooks ----
+
+    /** Box rectangle of a visible row in GUI coordinates; column 0 is the label, 1 the command. */
+    public Rect debugBox(int row, int column) {
+        Row r = rows.get(row);
+        EditBox b = column == 0 ? r.label : r.command;
+        return new Rect(b.getX(), b.getY(), b.getWidth(), b.getHeight());
+    }
+
+    public Rect debugNewButton() { return newButton; }
+
+    public Rect debugDoneButton() { return doneButton; }
+
     // ---- layout ----
 
     private void layout() {

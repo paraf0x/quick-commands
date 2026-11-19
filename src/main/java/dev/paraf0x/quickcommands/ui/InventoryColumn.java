@@ -10,20 +10,21 @@ import dev.paraf0x.quickcommands.mixin.AbstractRecipeBookScreenAccessor;
 import dev.paraf0x.quickcommands.mixin.RecipeBookComponentAccessor;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 /**
  * One button per shortcut, plus a gear button, in a column left of the inventory (and left of the recipe book when it
- * is open). Fabric recreates the per-screen events on every init, so {@link #install} runs on every AFTER_INIT and
+ * is open). Mixins into the inventory screen call in (init, render, mouse, keys), so no Fabric screen event is
+ * involved and launchers that replace the event dispatch cannot cut it off. {@link #install} runs on every init and
  * builds a fresh instance. The recipe book toggles without a re-init, so the layout is checked every frame.
  */
 public final class InventoryColumn {
@@ -57,7 +58,6 @@ public final class InventoryColumn {
 
     public static void install(Minecraft mc, InventoryScreen screen, int w, int h) {
         current = new InventoryColumn(mc, screen, w, h);
-        current.register();
     }
 
     /** Button rectangles of the latest column in layout order (gametest hook). */
@@ -114,47 +114,57 @@ public final class InventoryColumn {
         return -1;
     }
 
-    private void register() {
-        ScreenEvents.afterExtract(screen).register((s, g, mx, my, tick) -> {
-            relayout();
-            draw(g, mx, my);
-            if (dialog != null) dialog.extractRenderState(g, mx, my);
-        });
-        ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
-            swallowRelease = false;
-            if (dialog != null) {
-                boolean pass = !dialog.mouseClicked(event);
-                swallowRelease = !pass;
-                return pass;
-            }
-            int i = indexAt(event.x(), event.y());
-            if (i < 0) return true;
-            // The matching release must not reach the container: with a held item it would drop it outside the panel.
-            swallowRelease = true;
-            if (event.button() == 0) {
-                AbstractWidget.playButtonClickSound(mc.getSoundManager());
-                activate(i);
-            }
-            return false;
-        });
-        ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> {
-            boolean swallow = swallowRelease;
-            swallowRelease = false;
-            return !swallow && dialog == null;
-        });
-        ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) -> dialog == null);
-        ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> dialog == null);
-        ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> {
-            if (dialog == null) return true;
-            dialog.keyPressed(event);
-            return false;
-        });
-        ScreenKeyboardEvents.allowKeyRelease(screen).register((s, event) -> dialog == null);
-        ScreenKeyboardEvents.allowCharType(screen).register((s, event) -> {
-            if (dialog == null) return true;
-            dialog.charTyped(event);
-            return false;
-        });
+    /** Column of the inventory screen that is open now, or null. Called from the screen mixins. */
+    public static InventoryColumn of(Object screen) {
+        return current != null && current.screen == screen ? current : null;
+    }
+
+    /** Called from the render mixin after the screen has drawn. */
+    public void render(GuiGraphicsExtractor g, int mx, int my) {
+        relayout();
+        draw(g, mx, my);
+        if (dialog != null) dialog.extractRenderState(g, mx, my);
+    }
+
+    /** True when the click belongs to the column or the dialog and must not reach the screen. */
+    public boolean mouseClicked(MouseButtonEvent event) {
+        swallowRelease = false;
+        if (dialog != null) {
+            swallowRelease = dialog.mouseClicked(event);
+            return swallowRelease;
+        }
+        int i = indexAt(event.x(), event.y());
+        if (i < 0) return false;
+        // The matching release must not reach the container: with a held item it would drop it outside the panel.
+        swallowRelease = true;
+        if (event.button() == 0) {
+            AbstractWidget.playButtonClickSound(mc.getSoundManager());
+            activate(i);
+        }
+        return true;
+    }
+
+    public boolean mouseReleased() {
+        boolean swallow = swallowRelease;
+        swallowRelease = false;
+        return swallow || dialog != null;
+    }
+
+    /** Drag and scroll are swallowed while the dialog is open. */
+    public boolean modal() {
+        return dialog != null;
+    }
+
+    public boolean keyPressed(KeyEvent event) {
+        if (dialog == null) return false;
+        dialog.keyPressed(event);
+        return true;
+    }
+
+    public boolean charTyped(CharacterEvent event) {
+        if (dialog == null) return false;
+        dialog.charTyped(event);
+        return true;
     }
 
     private void activate(int i) {

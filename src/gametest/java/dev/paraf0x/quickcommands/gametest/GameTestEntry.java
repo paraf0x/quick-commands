@@ -8,7 +8,7 @@ import net.minecraft.sounds.SoundSource;
 
 /** Client gametest in a singleplayer superflat world. Scenario comes from -Pscenario. */
 public final class GameTestEntry implements FabricClientGameTest {
-    private static final List<String> SCENARIOS = List.of("smoke", "commands", "column");
+    private static final List<String> SCENARIOS = List.of("smoke", "commands", "column", "edit");
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
@@ -33,6 +33,7 @@ public final class GameTestEntry implements FabricClientGameTest {
                 case "smoke" -> { }
                 case "commands" -> commands(ctx);
                 case "column" -> column(ctx, scale);
+                case "edit" -> edit(ctx, scale);
                 default -> throw new IllegalStateException();
             }
         }
@@ -170,6 +171,80 @@ public final class GameTestEntry implements FabricClientGameTest {
         });
         assertCarried(ctx, before, "dialog Send");
         ctx.runOnClient(mc -> mc.player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY));
+    }
+
+    private static dev.paraf0x.quickcommands.ui.SettingsScreen settings(net.minecraft.client.Minecraft mc) {
+        if (!(mc.gui.screen() instanceof dev.paraf0x.quickcommands.ui.SettingsScreen s)) throw new AssertionError("settings screen not open: " + mc.gui.screen());
+        return s;
+    }
+
+    private static void clickRect(ClientGameTestContext ctx, dev.paraf0x.quickcommands.ui.Rect r) {
+        clickGui(ctx, r.x() + r.w() / 2.0, r.y() + r.h() / 2.0);
+    }
+
+    private static List<String> savedShortcuts(ClientGameTestContext ctx) {
+        return ctx.computeOnClient(mc -> dev.paraf0x.quickcommands.client.ConfigHolder.get().shortcuts().stream()
+            .map(sc -> sc.label() + "=" + sc.command()).toList());
+    }
+
+    private static String fileText(ClientGameTestContext ctx) {
+        return ctx.computeOnClient(mc -> {
+            try {
+                return java.nio.file.Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("quick-commands.json"));
+            } catch (java.io.IOException ex) {
+                throw new AssertionError(ex);
+            }
+        });
+    }
+
+    /** Edit flow with real input only: gear button, click into a box, type, add a row, Done; the edit must be saved. */
+    private static void edit(ClientGameTestContext ctx, int scale) {
+        ctx.runOnClient(mc -> dev.paraf0x.quickcommands.client.ConfigHolder.setShortcuts(List.of(
+            new dev.paraf0x.quickcommands.core.Shortcut("Home", "home"),
+            new dev.paraf0x.quickcommands.core.Shortcut("Spawn", "spawn"))));
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+        ctx.waitTicks(5);
+        var gear = ctx.computeOnClient(mc -> {
+            var rects = dev.paraf0x.quickcommands.ui.InventoryColumn.debugRects();
+            return rects.get(rects.size() - 1);
+        });
+        clickRect(ctx, gear);
+        ctx.waitTicks(3);
+        ctx.runOnClient(mc -> settings(mc));
+        ctx.takeScreenshot("edit-open-s" + scale);
+        // Label of row 0: click into it, jump to the end, append.
+        clickRect(ctx, ctx.computeOnClient(mc -> settings(mc).debugBox(0, 0)));
+        ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_END);
+        ctx.getInput().typeChars("2");
+        ctx.waitTicks(2);
+        // Command of row 1.
+        clickRect(ctx, ctx.computeOnClient(mc -> settings(mc).debugBox(1, 1)));
+        ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_END);
+        ctx.getInput().typeChars("2");
+        ctx.waitTicks(2);
+        ctx.takeScreenshot("edit-typed-s" + scale);
+        // New row: label, Tab, command.
+        clickRect(ctx, ctx.computeOnClient(mc -> settings(mc).debugNewButton()));
+        ctx.waitTicks(2);
+        ctx.getInput().typeChars("Hi");
+        ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_TAB);
+        ctx.getInput().typeChars("list");
+        ctx.waitTicks(2);
+        ctx.takeScreenshot("edit-new-row-s" + scale);
+        clickRect(ctx, ctx.computeOnClient(mc -> settings(mc).debugDoneButton()));
+        ctx.waitTicks(3);
+        ctx.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) throw new AssertionError("Done did not return to the inventory: " + mc.gui.screen());
+        });
+        var expected = List.of("Home2=home", "Spawn=spawn2", "Hi=list");
+        var got = savedShortcuts(ctx);
+        if (!expected.equals(got)) throw new AssertionError("edit not applied, expected " + expected + " got " + got);
+        String file = fileText(ctx);
+        if (!file.contains("Home2") || !file.contains("spawn2") || !file.contains("\"Hi\"")) throw new AssertionError("edit not on disk: " + file);
+        ctx.runOnClient(mc -> {
+            if (dev.paraf0x.quickcommands.ui.InventoryColumn.debugRects().size() != 4) throw new AssertionError("column did not pick up the edit: " + dev.paraf0x.quickcommands.ui.InventoryColumn.debugRects());
+        });
+        ctx.takeScreenshot("edit-saved-s" + scale);
     }
 
     /** Puts 32 dirt on the cursor and returns a snapshot of all slots. */
