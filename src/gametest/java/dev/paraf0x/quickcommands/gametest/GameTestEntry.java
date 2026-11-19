@@ -63,7 +63,7 @@ public final class GameTestEntry implements FabricClientGameTest {
         if (Integer.parseInt(System.getProperty("quickcommands.gametest.guiScale", "2")) == 2) {
             // Click the "tpa {1}" header: a row appears on the left, the suggestion goes away.
             ctx.getInput().setCursorPos(700, 103);
-            ctx.getInput().pressMouse(0);
+            ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
             ctx.waitTicks(3);
             ctx.takeScreenshot("settings-added");
         }
@@ -78,7 +78,7 @@ public final class GameTestEntry implements FabricClientGameTest {
         int sc = guiScale(ctx);
         ctx.getInput().setCursorPos(gx * sc, gy * sc);
         ctx.waitTicks(2);
-        ctx.getInput().pressMouse(0);
+        ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
         ctx.waitTicks(3);
     }
 

@@ -8,6 +8,7 @@ import dev.paraf0x.quickcommands.core.Shortcut;
 import dev.paraf0x.quickcommands.mixin.AbstractContainerScreenAccessor;
 import dev.paraf0x.quickcommands.mixin.AbstractRecipeBookScreenAccessor;
 import dev.paraf0x.quickcommands.mixin.RecipeBookComponentAccessor;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -137,7 +138,7 @@ public final class InventoryColumn {
         if (i < 0) return false;
         // The matching release must not reach the container: with a held item it would drop it outside the panel.
         swallowRelease = true;
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             AbstractWidget.playButtonClickSound(mc.getSoundManager());
             activate(i);
         }
