@@ -1,5 +1,6 @@
 package dev.paraf0x.quickcommands.ui;
 
+import dev.paraf0x.quickcommands.client.ClickLog;
 import dev.paraf0x.quickcommands.client.ConfigHolder;
 import dev.paraf0x.quickcommands.client.Sender;
 import dev.paraf0x.quickcommands.core.CommandFilter;
@@ -59,6 +60,7 @@ public final class InventoryColumn {
 
     public static void install(Minecraft mc, InventoryScreen screen, int w, int h) {
         current = new InventoryColumn(mc, screen, w, h);
+        ClickLog.opened("InventoryScreen", w, h, mc.getWindow().getGuiScale());
     }
 
     /** Button rectangles of the latest column in layout order (gametest hook). */
@@ -129,6 +131,12 @@ public final class InventoryColumn {
 
     /** True when the click belongs to the column or the dialog and must not reach the screen. */
     public boolean mouseClicked(MouseButtonEvent event) {
+        boolean r = handleClicked(event);
+        ClickLog.handler("column.mouseClicked", event.button(), event.x(), event.y(), r);
+        return r;
+    }
+
+    private boolean handleClicked(MouseButtonEvent event) {
         swallowRelease = false;
         if (dialog != null) {
             swallowRelease = dialog.mouseClicked(event);
@@ -145,10 +153,12 @@ public final class InventoryColumn {
         return true;
     }
 
-    public boolean mouseReleased() {
+    public boolean mouseReleased(MouseButtonEvent event) {
         boolean swallow = swallowRelease;
         swallowRelease = false;
-        return swallow || dialog != null;
+        boolean r = swallow || dialog != null;
+        ClickLog.handler("column.mouseReleased", event.button(), event.x(), event.y(), r);
+        return r;
     }
 
     /** Drag and scroll are swallowed while the dialog is open. */

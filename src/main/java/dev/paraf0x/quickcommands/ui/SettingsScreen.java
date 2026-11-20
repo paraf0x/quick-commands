@@ -1,6 +1,7 @@
 package dev.paraf0x.quickcommands.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.paraf0x.quickcommands.client.ClickLog;
 import dev.paraf0x.quickcommands.client.ConfigHolder;
 import dev.paraf0x.quickcommands.core.CommandFilter;
 import dev.paraf0x.quickcommands.core.Placeholders;
@@ -82,6 +83,7 @@ public final class SettingsScreen extends Screen {
 
     @Override
     protected void init() {
+        ClickLog.opened("SettingsScreen", width, height, minecraft.getWindow().getGuiScale());
         if (rows.isEmpty() && !initialized) {
             for (Shortcut s : ConfigHolder.get().shortcuts()) addRow(s.label(), s.command());
             initialized = true;
@@ -363,6 +365,19 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        boolean r = handleClicked(event, doubleClick);
+        ClickLog.handler("mouseClicked", event.button(), event.x(), event.y(), r);
+        return r;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        boolean r = super.mouseReleased(event);
+        ClickLog.handler("mouseReleased", event.button(), event.x(), event.y(), r);
+        return r;
+    }
+
+    private boolean handleClicked(MouseButtonEvent event, boolean doubleClick) {
         double mx = event.x();
         double my = event.y();
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
@@ -421,8 +436,9 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (focused != null && leftVisible() && focused.mouseDragged(event, dx, dy)) return true;
-        return super.mouseDragged(event, dx, dy);
+        boolean r = (focused != null && leftVisible() && focused.mouseDragged(event, dx, dy)) || super.mouseDragged(event, dx, dy);
+        ClickLog.handler("mouseDragged", event.button(), event.x(), event.y(), r);
+        return r;
     }
 
     @Override

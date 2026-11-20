@@ -1,5 +1,6 @@
 package dev.paraf0x.quickcommands.mixin;
 
+import dev.paraf0x.quickcommands.client.ClickLog;
 import dev.paraf0x.quickcommands.ui.InventoryColumn;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.input.CharacterEvent;
@@ -34,6 +35,7 @@ public abstract class AbstractRecipeBookScreenMixin {
     @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
     private void quickcommands$drag(MouseButtonEvent event, double dx, double dy, CallbackInfoReturnable<Boolean> cir) {
         var col = InventoryColumn.of(this);
+        if (col != null) ClickLog.handler("column.mouseDragged", event.button(), event.x(), event.y(), col.modal());
         if (col != null && col.modal()) cir.setReturnValue(true);
     }
 }

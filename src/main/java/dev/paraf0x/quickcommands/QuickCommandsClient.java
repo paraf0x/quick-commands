@@ -1,10 +1,12 @@
 package dev.paraf0x.quickcommands;
 
 import com.mojang.brigadier.Command;
+import dev.paraf0x.quickcommands.client.ClickLog;
 import dev.paraf0x.quickcommands.client.ConfigHolder;
 import dev.paraf0x.quickcommands.core.CommandFilter;
 import dev.paraf0x.quickcommands.ui.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -22,6 +24,8 @@ public final class QuickCommandsClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClickLog.loaded(FabricLoader.getInstance().getModContainer("quick-commands")
+            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("unknown"));
         // One count per command sent, whether typed in chat or sent by Sender. Fabric fires COMMAND for client commands too
         // (its message mixin runs before the command mixin cancels the send), so those are skipped here.
         ClientSendMessageEvents.COMMAND.register(sent -> {

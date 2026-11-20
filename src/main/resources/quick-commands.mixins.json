@@ -8,6 +8,7 @@
     "AbstractContainerScreenMixin",
     "AbstractRecipeBookScreenMixin",
     "InventoryScreenMixin",
+    "MouseHandlerMixin",
     "AbstractContainerScreenAccessor",
     "AbstractRecipeBookScreenAccessor",
     "RecipeBookComponentAccessor"
