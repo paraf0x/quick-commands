@@ -29,6 +29,6 @@ public abstract class InventoryScreenMixin {
     @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
     private void quickcommands$release(MouseButtonEvent event, CallbackInfoReturnable<Boolean> cir) {
         var col = InventoryColumn.of(this);
-        if (col != null && col.mouseReleased(event)) cir.setReturnValue(true);
+        if (col != null && col.mouseReleased()) cir.setReturnValue(true);
     }
 }
