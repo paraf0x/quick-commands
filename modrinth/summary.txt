@@ -1,0 +1,1 @@
+Command buttons left of the inventory, with {name} placeholders and suggestions from your own history.

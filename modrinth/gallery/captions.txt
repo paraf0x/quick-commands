@@ -1,0 +1,5 @@
+inventory-buttons.png | Buttons left of the inventory | One button per saved command, with Edit as the last entry. A click sends the command.
+recipe-book-open.png | Recipe book open | The column moves left with the inventory when the recipe book opens.
+shortcuts-menu.png | The /shortcuts menu | Edit labels and commands, reorder or remove buttons. The right side lists commands you send often.
+placeholder-dialog.png | Placeholder dialog | A button with {name} asks for the value before it sends.
+custom-buttons.png | Your own buttons | A button list after editing in the menu: renamed, added and removed entries.

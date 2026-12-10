@@ -1,4 +1,4 @@
-# Quick Commands
+# paraf0x Commands
 
 Client-side Fabric mod. Puts one button per saved command in a column left of the inventory screen. A click sends the command.
 

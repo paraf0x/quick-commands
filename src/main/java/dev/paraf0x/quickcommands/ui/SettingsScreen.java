@@ -76,7 +76,7 @@ public final class SettingsScreen extends Screen {
     private int headY;
 
     public SettingsScreen(Screen parent) {
-        super(Component.literal("Quick Commands"));
+        super(Component.literal("paraf0x Commands"));
         this.parent = parent;
     }
 
@@ -457,7 +457,7 @@ public final class SettingsScreen extends Screen {
         super.extractRenderState(g, mx, my, partial);
         g.fill(panel.x(), panel.y(), panel.right(), panel.bottom(), Theme.POPUP);
         g.outline(panel.x(), panel.y(), panel.w(), panel.h(), Theme.UNDERLINE);
-        text(g, "Quick Commands", panel.x() + 8, panel.y() + 7, Theme.TEXT);
+        text(g, "paraf0x Commands", panel.x() + 8, panel.y() + 7, Theme.TEXT);
         String how = "Type /shortcuts in chat to open this";
         if (!narrow || font.width(how) < panel.w() - 120) {
             text(g, how, panel.right() - 8 - font.width(how), panel.y() + 7, Theme.TEXT_DIM);

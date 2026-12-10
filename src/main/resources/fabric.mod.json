@@ -2,15 +2,27 @@
   "schemaVersion": 1,
   "id": "quick-commands",
   "version": "${version}",
-  "name": "Quick Commands",
+  "name": "paraf0x Commands",
   "description": "Command buttons next to the inventory, with placeholders and suggestions from your own history.",
-  "authors": ["paraf0x"],
+  "authors": [
+    "paraf0x"
+  ],
   "license": "MIT",
+  "icon": "assets/quick-commands/icon.png",
+  "contact": {
+    "homepage": "https://modrinth.com/mod/paraf0x-commands",
+    "sources": "https://github.com/paraf0x/quick-commands",
+    "issues": "https://github.com/paraf0x/quick-commands/issues"
+  },
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.paraf0x.quickcommands.QuickCommandsClient"]
+    "client": [
+      "dev.paraf0x.quickcommands.QuickCommandsClient"
+    ]
   },
-  "mixins": ["quick-commands.mixins.json"],
+  "mixins": [
+    "quick-commands.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.19.5",
     "fabric-api": "*",
