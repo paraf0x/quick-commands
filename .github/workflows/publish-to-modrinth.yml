@@ -128,3 +128,12 @@ jobs:
           echo "Modrinth API returned HTTP $HTTP_CODE"
           exit 1
         fi
+
+        # The v2 version upload has no environment field. Mark the version
+        # client-only via v3 so the project page shows client required.
+        VERSION_ID=$(echo "$BODY" | jq -r '.id')
+        curl -sf -X PATCH "https://api.modrinth.com/v3/version/$VERSION_ID" \
+          -H "Authorization: $MODRINTH_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{"environment":"client_only"}'
+        echo "Marked $VERSION_ID client-only"
